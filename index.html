@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Rome on a budget</title>
+<meta name="claude:search" content="Interactive city map and two-day plan for a low-budget trip to Rome for two. Filter saved sights and food, and tap an emoji pin for a photo, rating, price, hours and directions. Pin outlines show the best time of day, and places in the day plan open their pin. Wine-red header, real street map, day plan and budget. Also a travel map, webmap or itinerary.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0f14);--ink:light-dark(#2a1118,#f8e9ec);--soft:light-dark(#6d4c55,#cfb0b8);--line:light-dark(#ecd9dd,#46262f);--wine:#7d1230;--link:light-dark(#8e1537,#ffb3c4);--gold:#f7b718;
+--land:light-dark(#f6e6e3,#2a181d);--road:light-dark(#fff,#4d343b);--edge:light-dark(#dcc3c0,#4d343b);--water:light-dark(#8cc5d6,#1f5566);--park:light-dark(#c5dcae,#2f4429);--mon:light-dark(#d9a79c,#7c4a48);--rail:light-dark(#a98f8f,#7d6468);}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:600;line-height:1.08;margin:0}h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(28px,4vw,38px)}h3{margin:0;font-size:18px}
+p{margin:0}a{color:var(--link)}
+header{background:var(--wine);color:#fff;padding:20px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 32px;align-items:end;justify-content:space-between}
+header p{max-width:56ch}
+.app{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);height:min(78vh,760px)}
+#map{height:100%;background:var(--land);font:inherit;z-index:0}
+.side{display:flex;flex-direction:column;border-left:1px solid var(--line);height:100%;overflow:hidden}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+button{font:600 15px Figtree,sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#list{overflow:auto;flex:1}
+#list button{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 16px}
+#list button:focus-visible{outline-offset:-3px}#list button.on{background:light-dark(#fdf0c9,#4a3512)}
+#list .tx,#list .tx>*{display:block}#list small{font-weight:400;font-size:14px;color:var(--soft)}#list img{width:84px;height:84px;object-fit:cover;border-radius:10px;background:var(--line)}
+.pin{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font:18px/1 "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;border:4px solid;box-shadow:0 0 0 1px #8a6d74,0 2px 5px #0006}
+.eat{border-radius:11px}.m{background:#ffe9a8;border-color:#fff}.n{background:#3a4a86;border-color:#000}
+.b{border-color:transparent;background:linear-gradient(135deg,#ffe9a8 50%,#3a4a86 50%) padding-box,linear-gradient(135deg,#fff 50%,#000 50%) border-box}
+.home{background:var(--gold);border-color:var(--wine);box-shadow:0 0 0 2px #fff,0 2px 6px #0008}
+.mw{position:relative;height:100%}#say{position:absolute;z-index:5;left:66px;right:12px;top:12px;background:var(--gold);color:#2a1118;padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px}#say[hidden]{display:none}
+.me{width:22px;height:22px;border-radius:50%;background:#1a73e8;border:4px solid #fff;box-shadow:0 0 0 2px #1a73e8,0 1px 6px #0008}#loc{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:8px;background:#fff;border:2px solid #0003}.pick{cursor:crosshair!important}
+.sel{transform:scale(1.35);box-shadow:0 0 0 4px var(--gold),0 3px 12px #000a}.when{font-weight:600}
+.go2{display:inline;min-height:0;padding:2px 9px 3px;margin:1px 0;border:0;border-radius:9px;background:light-dark(#ffe59a,#5c4210);color:var(--ink);font-size:16px;line-height:1.65;text-align:left;box-decoration-break:clone;-webkit-box-decoration-break:clone}.go2:hover{background:var(--gold);color:#2a1118}.go2 i{font-style:normal}
+.st5{font-weight:600;font-size:14px;color:var(--link)}figure{margin:-14px -18px 10px}figure img{display:block;width:100%;height:auto;border-radius:12px 12px 0 0;background:var(--line)}figcaption{font-size:13px;color:var(--soft);padding:6px 18px 0}
+.leaflet-container a.leaflet-popup-close-button{background:#fff;color:#2a1118;border-radius:50%;top:6px;right:6px}
+details{margin-top:14px;font-size:14px;color:var(--soft)}summary{cursor:pointer;min-height:44px;line-height:44px}details ul{columns:300px;margin:0;padding-left:18px}
+.st{font:600 12px Figtree,sans-serif;color:var(--soft);white-space:nowrap;pointer-events:none}.st span{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));text-shadow:0 0 3px var(--land),0 0 3px var(--land),0 0 3px var(--land)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}.leaflet-popup-content{font:15px/1.45 Figtree,sans-serif;margin:14px 18px}.leaflet-popup-content p{margin:6px 0}.leaflet-container a.gm{display:inline-block;color:var(--link);font-weight:700;padding:8px 0}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:24px}
+.days ol{list-style:none;margin:10px 0 0;padding:0}.days li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line)}.days li b{color:var(--link)}
+.money{background:var(--gold);color:#2a1118}.money .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:36px}
+.band{scroll-margin:0}.big{font:600 clamp(52px,9vw,96px)/1 Cinzel,serif;margin:12px 0}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-bottom:14px}.bar i{grid-column:1/3;height:12px;background:var(--wine)}.bar small{grid-column:1/3;font-size:14px}
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 48px;margin-top:22px}
+.src{font-size:14px;color:var(--soft);margin-top:28px}
+@media(max-width:820px){.days,.tips,.money .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.app{display:block;height:auto}.mw{height:66vh}figure img{height:96px;object-fit:cover}figure{margin-bottom:6px}figcaption{padding-top:3px}.leaflet-popup-content p{margin:3px 0}.leaflet-popup-content{margin-bottom:6px}.side{height:auto;border:0}#list{max-height:60vh}}
+@media(prefers-color-scheme:dark){.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}</style></head><body>
+<header><h1>Rome on a budget</h1><p>Three days in Rome for two people. Tap a pin for a photo, the price, opening hours and directions.</p></header>
+<div class="app"><div class="mw"><div id="map" aria-label="Map"></div><p id="say" role="status" hidden></p></div>
+<div class="side"><div class="chips" id="chips"></div><div id="list"></div></div></div>
+<section class="band"><div class="in"><h2>Your plan</h2><p>Tap a highlighted place to see it on the map.</p><div class="days" id="days"></div></div></section>
+<section class="band money"><div class="in"><div><h2>Budget for two</h2><p class="big">€180</p><p>An estimate for transport and food. Flights, the Airbnb and any city tax it charges are extra. Every sight in the plan is free.</p></div><div id="bars"></div></div></section>
+<section class="band"><div class="in"><h2>Before you go</h2><div class="tips">
+<p><b>No tickets needed.</b> The plan only uses streets, squares, viewpoints and free churches: Sant’Andrea, Sant’Ignazio and St Peter’s.</p>
+<p><b>Check tram 8.</b> It links the Airbnb area to Trastevere station, but track works have often replaced it with buses. Google Maps shows the option for the day.</p>
+<p><b>Tap a bank card on buses and trams.</b> A 100-minute ride is €1.50 each. Use one card per person.</p>
+<p><b>Drink for free.</b> Carry a bottle: Rome's street fountains (nasoni) run with drinking water.</p>
+<p><b>In Italy a “bar” is a café.</b> It serves coffee, hot chocolate and pastries all day. Tiramisù can contain Marsala or rum, so ask “senza alcol?” (without alcohol?).</p>
+<p><b>Drink coffee standing.</b> Sitting at a table near a famous square can cost much more than the bar price.</p>
+<p><b>Dress for churches.</b> Cover shoulders and knees at St Peter's. Winter is cold, so pack a rain jacket.</p>
+<p><b>Strikes.</b> Check for train and bus strikes a few days before you travel.</p>
+</div><p class="src">Your saved places, ratings and most hours come from Google Maps, read on 25 December 2026. That was a holiday week, so check hours again before you go. Food price ranges are per person. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Also used: <a href="https://www.atac.roma.it/en/tickets-and-passes">ATAC</a>.</p><details><summary>Photo credits</summary><p>Food photos show the type of dish, not always the exact plate at that place. Cropped and resized.</p><ul id="cred"></ul></details></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),F='Free';
+// type, day (0 = any, 'x' = extra idea not in the saved list), name, lat, lon, price, hours, note, Google rating
+const RAW=[
+['home',0,'Your Airbnb',41.8953,12.4717,'','','Approximate area only, near Campo de’ Fiori.'],
+['see',1,'Campo de’ Fiori',41.8956,12.47218,F,'Market in the morning, not Sunday','Lively market square.',4.4],
+['see',1,'Sant’Andrea della Valle',41.8964,12.47434,F,'9:00–20:00','Huge frescoed dome, rarely crowded.',4.8],
+['see',1,'Pantheon',41.89861,12.47687,'Free from outside','Always visible','See the huge columns from the square. Going inside needs a ticket.',4.8],
+['see',1,'Sant’Ignazio, mirror church',41.89916,12.47971,F,'9:00–23:30','This is the mirror selfie church. A slanted mirror in the middle of the nave shows you with the painted ceiling. Bring a €1 coin to light it up, and expect a queue.',4.8],
+['see',1,'Trevi Fountain',41.90093,12.48331,F,'Always visible','Enjoy the view from the square, which is free. Lit up beautifully at night.',4.7],
+['see',1,'Fontanella degli innamorati',41.90108,12.48354,F,'Always open','The small “lovers’ fountain” on the side of Trevi. Couples drink from it together.',4.4],
+['see',1,'Spanish Steps',41.90599,12.48278,F,'Always open','Climb for the view. Sitting on the steps is not allowed.',4.6],
+['see',1,'Villa Borghese',41.91388,12.48538,F,'Park','Walk from the top of the Spanish Steps to the Pincio terrace for sunset, about 17:20.',4.6],
+['see',0,'Galleria Sciarra',41.89994,12.48206,F,'Marked temporarily closed','Painted courtyard near Trevi. Google Maps shows it as temporarily closed, so it is not in the plan.',4.6],
+['see',2,'Colosseum',41.89021,12.49223,'Free from outside','Always visible','Walk around the outside, then up to the small terrace above the metro station for the best photo.',4.8],
+['see',2,'Roman Forum',41.89209,12.48644,'Free from outside','Always visible','See it from the pavement of Via dei Fori Imperiali, or from the free terrace behind the Capitoline town hall.',4.8],
+['see',2,'Palatine Hill',41.88866,12.48755,'Free from outside','Always visible','See the palace ruins from the Circus Maximus side, without a ticket.',4.7],
+['see',2,'Piazza Venezia',41.89599,12.48246,F,'Always open','The giant white monument. Its lower terraces are free.',4.7],
+['see',2,'Sistine Chapel',41.90295,12.45448,'Ticket needed','Not in the plan','It cannot be seen from outside, so it is not in your plan. You will be very close to it at St Peter’s.',4.7],
+['see',2,'St Peter’s Basilica',41.90217,12.45394,F,'7:00–19:00','No ticket for the square or the church. Expect a security queue. Only the dome costs money.',4.8],
+['see',2,'Janiculum Hill',41.89147,12.46139,F,'Always open','City lights over all the domes, on the way down to Trastevere.',4.7],
+['see',2,'Trastevere',41.88956,12.47031,F,'Best in the evening','Ivy lanes and small cafés. The pin is on its main square.'],
+['eat',1,'Forno Campo de’ Fiori',41.89586,12.47156,'€1–10','8:00–14:30, 16:30–19:30','Pizza by weight. Ask for pizza bianca or rossa.',4.6],
+['eat',1,'Tazza d’Oro',41.8995,12.47739,'€1–10','7:00–20:00','Coffee beside the Pantheon. Try the coffee granita with cream.',4.4],
+['eat',1,'Pastificio Guerra',41.90645,12.48094,'€1–10','13:00–21:00','Fresh takeaway pasta by the Spanish Steps.',4.3],
+['eat',1,'Two Sizes',41.89801,12.47157,'About €3–4','11:00–22:00, closed Mon','Small tiramisù cups in two sizes, to take away. Ask for one without alcohol.',4.7],
+['eat',1,'Dar Filettaro',41.89468,12.47368,'€10–20','17:00–22:30, closed Sun','Fried cod, a Roman classic.',4.4],
+['eat',2,'Pastaeat',41.89585,12.47825,'€1–10','11:00–22:10','Quick pasta between Piazza Venezia and Largo Argentina.',4.3],
+['eat',2,'Old Bridge Gelateria',41.9064,12.45637,'About €3–4','10:00–0:30','Big portions beside the Vatican walls.',4.6],
+['eat',2,'Supplì Roma',41.88715,12.47175,'€1–10','10:00–21:00, closed Sun','Tiny Trastevere takeaway for supplì and pizza. Arrive before 21:00.',4.7],
+['eat',2,'Bar San Calisto',41.88906,12.4708,'€1–10','6:00–2:00','Simple, cheap café in Trastevere for coffee or hot chocolate.',4.5],
+['eat',0,'Supplizio',41.89749,12.46791,'€1–10','Mon–Fri 12:00–15:00, 17:00–21:30','Fried rice balls: classic, carbonara or cacio e pepe.',4.5],
+['eat',0,'Frigidarium',41.89823,12.47045,'About €3–4','10:30–0:00','Generous gelato dipped in chocolate, near Piazza Navona.',4.7],
+['eat',0,'Antico Forno Roscioli',41.89457,12.47428,'€10–20','7:30–20:00','Bakery near Campo de’ Fiori. A slice costs less than a full lunch.',4.5],
+['eat',0,'Sant’Eustachio Caffè',41.89827,12.47543,'€1–10','From 7:30','Historic coffee bar. Order and drink standing.',4.1],
+['eat',0,'Sofia Pizza Napoletana',41.89703,12.47406,'€10–20','11:30–22:30','Naples-style pizza near Piazza Navona.',4.2],
+['eat',0,'Mr. 100 Tiramisù',41.89787,12.47466,'€1–10','12:00–23:00, closed Tue and Wed','Many tiramisù flavours. Ask for one without alcohol.',4.1],
+['eat',0,'All’Antico Vinaio',41.89996,12.47648,'€10–20','10:30–22:00','Very big Florentine sandwiches. One can be enough for two.',4.3],
+['eat',0,'Della Palma',41.90054,12.47653,'About €3–4','8:30–0:00','Gelato shop with a very long list of flavours.',4.3],
+['eat',0,'Giolitti',41.90102,12.4772,'About €3–4','7:30–0:00','Famous old gelato parlour. Take away: tables cost more.',4.4],
+['eat',0,'Osteria da Fortunata',41.89769,12.47391,'€20–30','11:30–0:30','Handmade pasta near Navona. Above a low budget, so a treat.',4.6],
+['eat',0,'Tonnarello',41.8898,12.4693,'€20–30','11:30–23:00','Popular Trastevere trattoria. Above a low budget, and queues are normal.',4.7],
+['eat',0,'Antico Forno di Trevi',41.90065,12.4831,'€1–10','7:00–20:00','Bakery facing the fountain. Handy, but busy.',4.1],
+['eat',0,'Limone',41.90086,12.48171,'About €3–4','10:00–22:00','Gelato near Trevi.',4.4],
+['eat',0,'Limon’è',41.90169,12.48535,'About €3–4','10:00–23:00','Gelato near Trevi.',4.5],
+['eat',0,'Piccolo Buco',41.9013,12.48464,'€10–20','11:30–23:30','Pizza near Trevi. No reservations, so go early.',4.5],
+['eat',0,'L’antica pizzeria di Trevi',41.89965,12.48399,'€20–30','Hours not listed','Sit-down pizza near Trevi. Above a low budget.',4.6],
+['eat',0,'Al 42',41.89481,12.48976,'€10–20','12:30–15:30, 19:00–21:30, closed Tue','Roman plates in Monti, near the Forum. Good swap for Friday lunch.',4.7],
+['eat',0,'Pastasciutta',41.90467,12.45808,'€1–10','10:00–22:00','Cheap fresh pasta near St Peter’s.',4.7],
+['eat',0,'San Pietrino',41.90399,12.46031,'€1–10','11:00–16:00','Simple lunch between the Vatican and the castle.',4.7],
+['eat',0,'Mercato Centrale',41.89881,12.50345,'€10–20','7:30–23:30','Food hall in Termini station. Off your route.',4.4],
+['eat',0,'Gelateria Fassi',41.8936,12.50809,'About €3–4','12:00–22:00','Gelato since 1880. Off your route, near Piazza Vittorio.',4.5],
+['eat',0,'’O Scugnizzo da Federico',41.88068,12.50452,'€10–20','Hours not listed','Neapolitan pizza near San Giovanni. Off your route.',4.5],
+['go',0,'Frat.Revi souvenirs',41.89974,12.48395,'','10:00–20:00 or later','The souvenir shop you saved, near Trevi.',5],
+['go',0,'Via degli Scipioni',41.90977,12.46302,'','','The street you saved in Prati, near the Vatican.'],
+['go',0,'Porta Portese Palace',41.884,12.47397,'','','The hotel you saved, at the south end of Trastevere.',4.9],
+['see',1,'Piazza Navona',41.89895,12.47308,F,'Always open','Bernini’s Four Rivers fountain, beautiful after dark.',4.7],
+['see',2,'Castel Sant’Angelo bridge',41.9019,12.46646,F,'Always open','Angel statues over the river, with the castle lit up at night.',4.7],
+['see',2,'Orange Garden',41.88543,12.47991,F,'Daylight hours','Quiet terrace over the Tiber. The Aventine keyhole is a few minutes away.',4.7]
+];
+// name: [emoji, best time (m morning/day, n night, b both), Google reviews, dish, photo]
+const E={"Your Airbnb":["🏠","b","","Campo de’ Fiori area","s0"],
+"Campo de’ Fiori":["🌻","m","72,899","Campo de’ Fiori market","s0"],
+"Sant’Andrea della Valle":["⛪","m","5,266","The church front","s11"],
+"Pantheon":["🏛️","m","294,969","Pantheon from the square","s4"],
+"Sant’Ignazio, mirror church":["🪞","b","22,886","The painted ceiling you see in the mirror","t4"],
+"Trevi Fountain":["⛲","n","536,458","Trevi Fountain","s17"],
+"Fontanella degli innamorati":["💕","n","17","Look for the small fountain at the side of Trevi","s17"],
+"Spanish Steps":["💐","b","117,083","Spanish Steps","s14"],
+"Villa Borghese":["🌳","m","97,593","Pincio terrace","s7"],
+"Galleria Sciarra":["🖼️","m","951","Galleria Sciarra, looking up","s21"],
+"Colosseum":["🏟️","m","517,366","Colosseum","s1"],
+"Roman Forum":["🏺","m","148,560","Forum seen from the Capitoline Hill","s10"],
+"Palatine Hill":["👑","m","15,112","Seen from the Circus Maximus","s3"],
+"Piazza Venezia":["🐎","b","58,884","The white monument on the square","s18"],
+"Sistine Chapel":["👼","m","99,873","Sistine Chapel ceiling","s13"],
+"St Peter’s Basilica":["🕊️","m","187,195","St Peter’s Basilica","s15"],
+"Janiculum Hill":["🌆","n","26,513","Janiculum Hill","s2"],
+"Trastevere":["🏘️","n","","Santa Maria in Trastevere square","s16"],
+"Piazza Navona":["🎭","n","222,008","Piazza Navona at night","s5"],
+"Castel Sant’Angelo bridge":["🌉","n","26,827","The bridge at dusk","s8"],
+"Orange Garden":["🍊","m","26,874","View from the garden","t6"],
+"Forno Campo de’ Fiori":["🥐","m","2,043","Pizza by the slice","w46"],
+"Tazza d’Oro":["☕","m","6,048","Coffee granita with cream","w27"],
+"Pastificio Guerra":["🍝","b","5,118","Fresh pasta all’amatriciana","w53"],
+"Two Sizes":["🍰","b","19,081","Tiramisù in a cup","w75"],
+"Dar Filettaro":["🐟","n","2,974","Battered fried fish (similar dish)","cod"],
+"Pastaeat":["🍝","b","3,724","Cacio e pepe","w4"],
+"Old Bridge Gelateria":["🍦","b","6,874","Gelato","w20"],
+"Supplì Roma":["🧆","b","6,250","Supplì","w49"],
+"Bar San Calisto":["☕","b","5,802","Hot chocolate","w29"],
+"Supplizio":["🧆","b","3,510","Supplì","w48"],
+"Frigidarium":["🍦","b","9,392","Gelato with chocolate","cone3"],
+"Antico Forno Roscioli":["🥐","m","8,145","Maritozzo bun","w37"],
+"Sant’Eustachio Caffè":["☕","m","13,574","Espresso","w62"],
+"Sofia Pizza Napoletana":["🍕","n","2,259","Pizza margherita","w38"],
+"Mr. 100 Tiramisù":["🍰","b","7,504","Tiramisù","w50"],
+"All’Antico Vinaio":["🥪","b","10,585","Schiacciata bread for sandwiches","sand0"],
+"Della Palma":["🍦","b","10,566","Gelato","w21"],
+"Giolitti":["🍦","b","30,271","Giolitti’s own gelato","gio1"],
+"Osteria da Fortunata":["🍝","n","21,927","Handmade fettuccine","w15"],
+"Tonnarello":["🍝","n","113,000","Tonnarelli cacio e pepe","cacio0"],
+"Antico Forno di Trevi":["🥐","m","3,807","Cornetto","w9"],
+"Limone":["🍦","b","704","Lemon gelato","lemon0"],
+"Limon’è":["🍦","b","596","Lemon gelato","lemon1"],
+"Piccolo Buco":["🍕","n","8,421","Pizza margherita","w43"],
+"L’antica pizzeria di Trevi":["🍕","n","5,148","Pizza margherita","w40"],
+"Al 42":["🍝","b","7,453","Bucatini all’amatriciana","w55"],
+"Pastasciutta":["🍝","b","11,458","Carbonara","w7"],
+"San Pietrino":["🍝","m","761","Pasta alla gricia","w56"],
+"Mercato Centrale":["🍽️","b","16,894","Supplì","w47"],
+"Gelateria Fassi":["🍦","b","12,041","Gelato","gio3"],
+"’O Scugnizzo da Federico":["🍕","n","721","Neapolitan pizza","w41"],
+"Frat.Revi souvenirs":["🎁","b","6","Souvenirs (example photo, not this shop)","souv"],
+"Via degli Scipioni":["📍","b","","A corner of the street","s37"],
+"Porta Portese Palace":["🏨","b","24","Porta Portese gate, beside the hotel","s9"]};
+const CR=[["RomSouvenirs", "MoSchle", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:RomSouvenirs.jpg"],["Campo dei Fiori", "Myrabella", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Campo_dei_Fiori.jpg"], ["Sant'Andrea della Valle (Rome) - Façade", "WikiRomaWiki", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Sant%27Andrea_della_Valle_(Rome)_-_Fa%C3%A7ade.jpg"], ["Pantheon (Rome) - Right side and front", "NikonZ7II", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Pantheon_(Rome)_-_Right_side_and_front.jpg"], ["Sant'Ignazio Nave Ceiling", "NateBergin", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Sant%27Ignazio_Nave_Ceiling.jpg"], ["Trevi Fountain - Roma cropped", "NikonZ7II", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Trevi_Fountain_-_Roma_cropped.jpg"], ["Piazza di Spagna (Rome) 0004", "Arnaud 25", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Piazza_di_Spagna_(Rome)_0004.jpg"], ["Terrazza del Pincio (46397854832)", "Sonse", "CC BY 2.0", "https://commons.wikimedia.org/wiki/File:Terrazza_del_Pincio_(46397854832).jpg"], ["Galleria Sciarra", "Labicanense", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Galleria_Sciarra.jpg"], ["Colosseo 2020", "FeaturedPics", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg"], ["Foro Romano Musei Capitolini Roma", "This Photo was taken by Wolfgang Moroder.  \n\nFeel free to us", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Foro_Romano_Musei_Capitolini_Roma.jpg"], ["Palatine Hill from across the Circus Maximus April 2019", "Lil Herodotus", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Palatine_Hill_from_across_the_Circus_Maximus_April_2019.jpg"], ["Vittoriano Altare della Patria 2013-09-16", "Max_Ryazanov", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Vittoriano_Altare_della_Patria_2013-09-16.jpg"], ["Sistine Chapel ceiling 02 (brightened)", "Antoine Taveneaux", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Sistine_Chapel_ceiling_02_(brightened).jpg"], ["Basilica di San Pietro in Vaticano September 2015-1a", "Alvesgaspar", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Basilica_di_San_Pietro_in_Vaticano_September_2015-1a.jpg"], ["Janiculum", "", "Public domain", "https://commons.wikimedia.org/wiki/File:Janiculum.jpg"], ["Santa Maria in Trastevere fountain", "Jensens", "Public domain", "https://commons.wikimedia.org/wiki/File:Santa_Maria_in_Trastevere_fountain.jpg"], ["Piazza Navona (Rome) at night", "NikonZ7II", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Piazza_Navona_(Rome)_at_night.jpg"], ["Sant'Angelo bridge, dusk, Rome, Italy", "Jebulon", "CC0", "https://commons.wikimedia.org/wiki/File:Sant%27Angelo_bridge,_dusk,_Rome,_Italy.jpg"], ["Rom, Blick vom Giardino degli Aranci nach Trastevere", "Dguendel", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Rom,_Blick_vom_Giardino_degli_Aranci_nach_Trastevere.JPG"], ["Via Ottaviano - panoramio (1)", "Mister No", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Via_Ottaviano_-_panoramio_(1).jpg"], ["Porta Portese 28 09 2019", "Gustavo La Pizza", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Porta_Portese_28_09_2019.jpg"],["Fish and chips blackpool", "Matthias Meckel", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Fish_and_chips_blackpool.jpg"],["Pizza al taglio","Shoebill2","Public domain","https://commons.wikimedia.org/wiki/File:Pizza_al_taglio.jpg"],["Granita Caffè e Panna.","Rosario Messina","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Granita_Caff%C3%A8_e_Panna..jpg"],["Bucatini allamatriciana","Popo le Chien","CC0","https://commons.wikimedia.org/wiki/File:Bucatini_allamatriciana.jpg"],["Tiramisu strata, March 2008 (2307603448)","Huynh Hanh","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Tiramisu_strata,_March_2008_(2307603448).jpg"],["Spaghetti cacio e pepe (creamy as it should be)","Der Zahir","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Spaghetti_cacio_e_pepe_(creamy_as_it_should_be).jpg"],["Delicious Gelato on display","EquipmentAndConcepts","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Delicious_Gelato_on_display.jpg"],["Supplì al telefono","Krista","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Suppl%C3%AC_al_telefono.jpg"],["Chocolademelk","Pipo at Dutch Wikipedia","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Chocolademelk.jpg"],["Vari Supplì","FrederikBianko","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Vari_Suppl%C3%AC.JPG"],["Gelato","avinashbhat","CC BY-SA 2.0","https://www.flickr.com/photos/68177867@N00/1796334208"],["Maritozzo presso Caffè delle colline, Reggio Emilia","Ensahequ","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Maritozzo_presso_Caff%C3%A8_delle_colline,_Reggio_Emilia.jpg"],["Espresso","","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Espresso.jpg"],["Neapolitan pizza at Trappica (48701940197)","Bex Walton from London, England","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Neapolitan_pizza_at_Trappica_(48701940197).jpg"],["Tiramisu - Raffaele Diomede","Raffaele Diomede from Pordenone, ITALIA","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Tiramisu_-_Raffaele_Diomede.jpg"],["All' Antico Vinaio, Florence","larry&flo","CC BY-SA 2.0","https://www.flickr.com/photos/46126272@N00/31851868525"],["Gelato in Italy","Maksym Kozlenko","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Gelato_in_Italy.jpg"],["Caffè Giolitti's gelato: cioccolato fondente & lampone & cre","Spidysg","CC BY 2.0","https://www.flickr.com/photos/32982440@N04/7241300534"],["Fettucine1","LPLT","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Fettucine1.JPG"],["Tonnarelli cacio e pepe Rome","Superchilum","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Tonnarelli_cacio_e_pepe_Rome.jpg"],["Cornetto ripieno di pistacchio - colazione a Siracusa","Stella","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Cornetto_ripieno_di_pistacchio_-_colazione_a_Siracusa.jpg"],["Lemon gelato","TheGirlsNY","CC BY-SA 2.0","https://www.flickr.com/photos/55768440@N00/10289418815"],["Lemon gelato","TheGirlsNY","CC BY-SA 2.0","https://www.flickr.com/photos/55768440@N00/10289408506"],["Margherita - Stone and Embers - Nov 2018 - Stierch 04","Missvain","CC BY 4.0","https://commons.wikimedia.org/wiki/File:Margherita_-_Stone_and_Embers_-_Nov_2018_-_Stierch_04.jpg"],["Punch Neapolitan Pizza Margherita","Punch Pizza","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Punch_Neapolitan_Pizza_Margherita.jpg"],["Bucatini (amatriciana rossa)","stu_spivack","CC BY-SA 2.0","https://commons.wikimedia.org/wiki/File:Bucatini_(amatriciana_rossa).jpg"],["2016-12-23 Spaghetti Carbonara","Sir James","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:2016-12-23_Spaghetti_Carbonara.JPG"],["Pasta alla Gricia","Luca Nebuloni from Milan, Italy","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Pasta_alla_Gricia.jpg"],["Supplì","FrederikBianko","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Suppl%C3%AC.jpg"],["Gelato..","axmai","CC BY-SA 2.0","https://www.flickr.com/photos/17160135@N04/7664471530"],["La vera pizza Napolitana (319020748)","Leandro Neumann Ciuffo","CC BY 2.0","https://commons.wikimedia.org/wiki/File:La_vera_pizza_Napolitana_(319020748).jpg"]];
+const P=RAW.map((p,i)=>({k:E[p[2]][0],w:E[p[2]][1],rv:E[p[2]][2],dish:E[p[2]][3],ph:E[p[2]][4],t:p[0],d:p[1],n:p[2],ll:[p[3],p[4]],c:p[5],h:p[6],x:p[7],r:p[8],i}));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';'),stars=p=>p.r?`★ ${p.r.toFixed(1)}${p.rv?` (${p.rv})`:''}`:'';
+$('cred').innerHTML=CR.map(c=>`<li><a href="${esc(c[3])}">${esc(c[0])}</a>, ${esc(c[1]||"author on linked page")}, ${esc(c[2])}</li>`).join('');
+// {Place name|text shown} becomes a button that opens that pin
+const D=[['Thursday: the old centre',[['8:00','Land at Fiumicino, then FL1 train to Roma Trastevere (€8 each)'],['10:15','Tram 8 to Arenula/Cairoli; leave your bags at the {Your Airbnb|Airbnb} if the host agrees'],['11:00','{Campo de’ Fiori}, pizza at {Forno Campo de’ Fiori|the Forno}, then {Sant’Andrea della Valle}'],['11:50','{Pantheon} from the square, coffee at {Tazza d’Oro}'],['12:30','Mirror selfie with the painted ceiling at {Sant’Ignazio, mirror church|Sant’Ignazio}. Bring a €1 coin'],['13:15','{Trevi Fountain} and the {Fontanella degli innamorati|lovers’ fountain} beside it'],['14:00','Pasta at {Pastificio Guerra}, then the {Spanish Steps}'],['16:00','{Villa Borghese}; sunset on the Pincio terrace at about 17:20'],['18:30','{Piazza Navona} after dark and tiramisù at {Two Sizes} (ask for no alcohol)'],['19:30','Fried cod at {Dar Filettaro}']]],
+['Friday: ancient Rome and Vatican',[['9:00','Walk around the {Colosseum}'],['9:45','{Palatine Hill} ruins, seen from the Circus Maximus'],['10:30','View from the {Orange Garden}'],['11:45','{Roman Forum} from the free Capitoline terrace, then {Piazza Venezia}'],['12:45','Lunch at {Pastaeat}'],['14:00','Bus from Largo Argentina to St Peter’s Square'],['14:30','{St Peter’s Basilica}, free entry'],['16:00','Gelato at {Old Bridge Gelateria|Old Bridge}'],['17:00','Sunset and lights at the {Castel Sant’Angelo bridge}'],['18:15','{Janiculum Hill} by bus, for the city lights'],['20:00','{Trastevere}: supplì at {Supplì Roma}, then coffee or hot chocolate at {Bar San Calisto}']]],
+['Saturday: early flight',[['6:30','Leave the {Your Airbnb|Airbnb}. Check the exact train the night before'],['7:00','FL1 train from Roma Trastevere (€8 each)'],['7:45','Fiumicino, more than two hours before take-off'],['10:00','Flight'],['Backup','An official white taxi has a fixed €55 fare from the centre, for the whole car']]]];
+const inPlan={};D.slice(0,2).forEach(d=>d[1].forEach(r=>{for(const m of r[1].matchAll(/\{([^|}]+)/g))inPlan[m[1]]??=d[0].split(' ')[0]+' '+r[0]}));
+const link=s=>s.replace(/\{([^|}]+)\|?([^}]*)\}/g,(_,n,t)=>{const p=P.find(p=>p.n==n);if(!p)throw Error('No pin: '+n);return `<button class="go2" data-i="${p.i}"><i>${p.k}</i> ${t||n}</button>`});
+$('days').innerHTML=D.map(d=>`<div><h3>${d[0]}</h3><ol>${d[1].map(r=>`<li><b>${r[0]}</b><span>${link(r[1])}</span></li>`).join('')}</ol></div>`).join('');
+const B=[['Food',136,'Bakery breakfasts, street-food lunches, two simple dinners, coffee and gelato'],['Airport trains',32,'Four FL1 tickets at €8'],['Trams and buses',12,'Eight rides at €1.50']];
+$('bars').innerHTML=B.map(b=>`<div class="bar"><b>${b[0]}</b><b>€${b[1]}</b><i style="width:${b[1]/136*100}%"></i><small>${b[2]}</small></div>`).join('');
+
+let me=null;const dist=p=>{if(!me||p.t=='me')return'';const m=map.distance(me,p.ll);return `<p>About ${m<950?Math.round(m/50)*50+' m':(m/1000).toFixed(1)+' km'} away</p>`};
+const far=()=>mk.forEach(m=>m.isPopupOpen()&&m.getPopup().update());
+const map=L.map('map',{preferCanvas:true,minZoom:3,maxZoom:19,zoomSnap:.5,worldCopyJump:true,attributionControl:false}).setView([41.8965,12.4735],14.5);
+L.control.attribution({prefix:false}).addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>').addTo(map);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mk=P.map(p=>L.marker(p.ll,{title:p.n,zIndexOffset:p.t=='home'?999:0,icon:L.divIcon({className:'',html:`<div class="pin ${p.t} ${p.w}">${p.k}</div>`,iconSize:[36,36]})})
+.bindPopup(()=>`${p.ph?`<figure><img src="pics/${p.ph}.jpg" width="480" height="300" alt="${p.dish}"><figcaption>${p.dish}</figcaption></figure>`:''}<b>${p.n}</b>${stars(p)?`<div class="st5">${stars(p)}</div>`:''}<p>${p.x}</p>${p.c||p.h?`<p><b>${p.c}</b>${p.c&&p.h?'<br>':''}${p.h}</p>`:''}${inPlan[p.n]?`<p class="when">In your plan: ${inPlan[p.n]}</p>`:''}${dist(p)}<a class="gm" href="https://www.google.com/maps/dir/?api=1&destination=${p.t=='home'?encodeURIComponent('Campo de’ Fiori, Roma'):p.ll}&travelmode=walking">Directions in Google Maps</a>`,{maxWidth:260}).on('popupopen',()=>mark(p.i)).on('popupclose',()=>mark(-1)));
+const mark=i=>{mk.forEach((m,k)=>{m.getElement()?.firstElementChild.classList.toggle('sel',k==i);m.setZIndexOffset(k==i?2000:P[k].t=='home'?999:0)});document.querySelectorAll('#list button').forEach(b=>b.classList.toggle('on',b.dataset.i==i))};
+const C=[['all','All'],['see','See'],['eat','Eat']];let cur='all';
+$('chips').innerHTML=C.map(c=>`<button id="f-${c[0]}" data-f="${c[0]}">${c[1]}</button>`).join('');
+const css=n=>{const x=document.createElement('i');x.style.color=`var(--${n})`;document.body.append(x);const c=getComputedStyle(x).color;x.remove();return c};
+const show=f=>{cur=f;const ok=p=>p.t=='home'||f=='all'||p.t==f;
+document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==f));
+map.closePopup();P.forEach((p,i)=>ok(p)?mk[i].addTo(map):mk[i].remove());
+$('list').innerHTML=P.filter(ok).map(p=>`<button data-i="${p.i}"><span class="pin ${p.t} ${p.w}">${p.k}</span><span class="tx"><span class="nm">${p.n}</span><span class="st5">${[stars(p),p.c].filter(Boolean).join(' · ')}</span><small>${p.x}</small></span>${p.ph?`<img src="pics/${p.ph}.jpg" alt="${p.dish}" loading="lazy" width="84" height="84">`:''}</button>`).join('');$('list').scrollTop=0;
+};
+$('chips').onclick=ev=>{const b=ev.target.closest('button');b&&show(b.dataset.f)};
+const open=i=>{if(!map.hasLayer(mk[i]))show('all');$('map').scrollIntoView({block:innerWidth<=640?'start':'center',behavior:still?'auto':'smooth'});map.setView(P[i].ll,Math.max(map.getZoom(),16),{animate:false});const u=mk[i].getPopup();u.options.autoPan=false;mk[i].openPopup();map.panBy([innerWidth<=640?-26:0,-u.getElement().offsetHeight/2-10],{animate:false});u.options.autoPan=true};
+$('list').onclick=$('days').onclick=ev=>{const b=ev.target.closest('[data-i]');b&&open(+b.dataset.i)};
+show('all');
+let dot,ring,watch,pick=false;
+const say=t=>{$('say').textContent=t;$('say').hidden=!t};
+const place=(ll,acc,fly)=>{me=L.latLng(ll);dot?.remove();ring?.remove();if(acc)ring=L.circle(me,{radius:acc,weight:1,color:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(map);
+dot=L.marker(me,{title:'You are here',keyboard:false,zIndexOffset:3000,icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[22,22]})}).addTo(map);if(fly)map.setView(me,Math.max(map.getZoom(),15.5),{animate:false});far()};
+const byHand=()=>{pick=true;$('map').classList.add('pick');say('Location is off. Allow it for this site in your browser settings, or tap the map where you are.')};
+map.on('click',e=>{if(!pick)return;pick=false;$('map').classList.remove('pick');say('');place(e.latlng)});
+const locate=()=>{if(pick){pick=false;$('map').classList.remove('pick');return say('')}
+if(!navigator.geolocation)return byHand();if(watch!=null){if(me)map.setView(me,16,{animate:false});return}say('Finding you…');let first=true;
+watch=navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];say('');place(ll,p.coords.accuracy,first);first=false},e=>{navigator.geolocation.clearWatch(watch);watch=null;e.code==1?byHand():say('Your location was not found. Try again outside.')},{enableHighAccuracy:true,maximumAge:10000,timeout:15000})};
+const lc=L.control({position:'topleft'});lc.onAdd=()=>{const b=document.createElement('button');b.id='loc';b.type='button';b.title='Show my location';b.setAttribute('aria-label',b.title);b.innerHTML='<div class="me"></div>';L.DomEvent.disableClickPropagation(b);b.onclick=locate;return b};lc.addTo(map);
+
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+const mo=new MutationObserver(()=>{show(cur)});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{show(cur)});
+const ro=new ResizeObserver(()=>map.invalidateSize());ro.observe($('map'));
+}</script></body></html>
